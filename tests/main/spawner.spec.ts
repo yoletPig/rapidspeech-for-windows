@@ -44,11 +44,22 @@ describe('createNodeSpawner', () => {
   })
 
   it('escalates to SIGKILL when the process ignores the polite request', async () => {
-    const handle = createNodeSpawner().spawn([process.execPath, '-e', `
+    const script = `
       process.stderr.write('ready\\n')
       process.on('SIGTERM', () => { process.stderr.write('ignored\\n') })
       setInterval(() => {}, 1000)
-    `], { ...options, graceMs: 300 })
+    `
+    if (process.platform === 'win32') {
+      // Windows kill() is TerminateProcess: the handler never gets to ignore anything and
+      // there is no SIGKILL escalation to observe; the process simply dies.
+      const handle = createNodeSpawner().spawn([process.execPath, '-e', script], { ...options, graceMs: 300 })
+      await until(() => handle.output.read().includes('ready'))
+      await handle.terminate()
+      expect(await exited(handle.done))
+      expect(handle.output.read()).not.toContain('ignored')
+      return
+    }
+    const handle = createNodeSpawner().spawn([process.execPath, '-e', script], { ...options, graceMs: 300 })
     // The handler must be installed before the signal arrives.
     await until(() => handle.output.read().includes('ready'))
     await handle.terminate()
