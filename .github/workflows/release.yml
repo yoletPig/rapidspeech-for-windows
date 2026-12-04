@@ -1,0 +1,173 @@
+# Builds the Windows engine and the desktop app, and attaches both to the GitHub Release.
+# Runs on v* tags and on demand. Assets:
+#   rapidspeech-win32-x64.tar.gz + engine-manifest.json   (the rs-server.exe sidecar)
+#   RapidSpeech-Setup-<version>.exe / RapidSpeech-<version>-portable.exe
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  engine:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Checkout RapidSpeech.cpp (with ggml and cppjieba submodules)
+        run: git clone --depth 1 --recursive --shallow-submodules https://github.com/RapidAI/RapidSpeech.cpp.git upstream
+
+      - name: Configure and build rs-server.exe
+        run: |
+          cd upstream
+          # GGML_NATIVE=OFF skips the build-machine SIMD probe: runners carry AVX-512 that most
+          # consumer CPUs lack, which crashed the exe at first compute. AVX2 covers Haswell+.
+          cmake -B build -DRS_STATIC_EXE=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DGGML_NATIVE=OFF
+          cmake --build build --target rs-server --config Release -j $env:NUMBER_OF_PROCESSORS
+
+      - name: Package the engine archive and its manifest
+        shell: pwsh
+        run: |
+          # MSVC is a multi-config generator: the exe lands in build\Release\.
+          $upCommit = git -C upstream rev-parse --short HEAD
+          $lines = @(
+            "rs-server built from RapidAI/RapidSpeech.cpp @ $upCommit"
+            "https://github.com/RapidAI/RapidSpeech.cpp"
+            ""
+            "Upstream metadata declares the Apache license (setup.py) but the repository"
+            "shipped no license text at build time; see the upstream repository for the"
+            "authoritative terms. ggml (statically linked) is MIT; its text ships as"
+            "ggml-LICENSE."
+            ""
+            "ASR models are NOT redistributed here; they download from the official"
+            "RapidAI repositories at first use with user consent."
+          )
+          $lines | Set-Content NOTICE.txt
+          New-Item -ItemType Directory -Force -Path pkg | Out-Null
+          Copy-Item upstream\build\Release\rs-server.exe pkg\
+          Copy-Item NOTICE.txt pkg\
+          Copy-Item upstream\ggml\LICENSE pkg\ggml-LICENSE
+          if (Test-Path upstream\LICENSE) { Copy-Item upstream\LICENSE pkg\rapidspeech-LICENSE }
+          tar -czf rapidspeech-win32-x64.tar.gz -C pkg .
+          $sha = (Get-FileHash rapidspeech-win32-x64.tar.gz -Algorithm SHA256).Hash.ToLower()
+          $base = if ("$env:GITHUB_REF_NAME" -like 'v*') {
+            "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME"
+          } else {
+            "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download"
+          }
+          @{
+            schemaVersion = 1
+            archiveUrl    = "$base/rapidspeech-win32-x64.tar.gz"
+            archiveSha256 = $sha
+            upstreamCommit = $upCommit
+            builtAt       = (Get-Date).ToUniversalTime().ToString('o')
+            fileName      = 'rapidspeech-win32-x64.tar.gz'
+          } | ConvertTo-Json | Set-Content engine-manifest.json
+          Get-FileHash rapidspeech-win32-x64.tar.gz
+
+      - name: Smoke test the packaged binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\pkgcheck | Out-Null
+          tar -xzf rapidspeech-win32-x64.tar.gz -C C:\pkgcheck
+          & C:\pkgcheck\rs-server.exe --help | Out-Null
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rapidspeech-win32-x64
+          path: |
+            rapidspeech-win32-x64.tar.gz
+            engine-manifest.json
+
+      - name: Extract release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v pat="^## $VERSION" '
+            $0 ~ pat { found = 1; next }
+            /^## / && found { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          # Fall back when the tag has no curated section yet.
+          [ -s release-notes.md ] || echo "See CHANGELOG.md for the full notes." > release-notes.md
+
+      - name: Attach the engine to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            rapidspeech-win32-x64.tar.gz
+            engine-manifest.json
+          body_path: release-notes.md
+          generate_release_notes: true
+
+  desktop:
+    needs: engine
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: rapidspeech-win32-x64
+          path: engine-artifact
+
+      - name: Install the engine into resources/engine
+        run: node scripts/fetch-engine.mjs --from-dir engine-artifact
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      - run: npm run build
+
+      - name: Verify koffi's Windows prebuild is installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path node_modules\@koromix\koffi-win32-x64)) {
+            throw "koffi-win32-x64 is missing: npm's optional platform packages were not installed from the lockfile"
+          }
+
+      - name: Package the installer and the portable build
+        run: npx electron-builder --win --publish never
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RapidSpeech-windows
+          path: |
+            dist/RapidSpeech-Setup-*.exe
+            dist/RapidSpeech-*-portable*.exe
+
+      - name: Extract release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v pat="^## $VERSION" '
+            $0 ~ pat { found = 1; next }
+            /^## / && found { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          [ -s release-notes.md ] || echo "See CHANGELOG.md for the full notes." > release-notes.md
+
+      - name: Attach the desktop build to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/RapidSpeech-Setup-*.exe
+            dist/RapidSpeech-*-portable*.exe
+          body_path: release-notes.md
+          generate_release_notes: true

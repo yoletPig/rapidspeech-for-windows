@@ -1,0 +1,60 @@
+# Packaging configuration for electron-builder (`npm run dist:win` and the release workflow).
+#
+# resources/engine/ is git-ignored. Run `node scripts/fetch-engine.mjs` first so it holds
+# rs-server.exe and engine-manifest.json; a missing directory only logs a warning and the
+# installer would then ship without its engine.
+appId: io.github.yoletpig.rapidspeech
+productName: RapidSpeech
+copyright: Copyright © 2026 Yoleen
+
+directories:
+  output: dist
+
+# The publisher name, shown by the installer and written as CompanyName into the
+# executable's version information. It is package metadata, so it is merged into the
+# packaged package.json rather than edited in the source one.
+extraMetadata:
+  author:
+    name: Yoleen
+
+# package.json and the production node_modules (koffi with its @koromix prebuilds, zod)
+# are always added on top of these patterns.
+files:
+  - out/**
+  - package.json
+
+# koffi loads a prebuilt .node binary that must exist as a real file next to the asar.
+asarUnpack:
+  - '**/*.node'
+  - '**/node_modules/@koromix/**'
+
+# Nothing here needs node-gyp: koffi ships prebuilt binaries for every platform.
+npmRebuild: false
+
+extraResources:
+  - from: resources/engine
+    to: engine
+  - from: resources/tray
+    to: tray
+  - from: resources/icon.png
+    to: icon.png
+
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: false
+  createStartMenuShortcut: true
+  shortcutName: RapidSpeech
+  artifactName: RapidSpeech-Setup-${version}.${ext}
+
+portable:
+  artifactName: RapidSpeech-${version}-portable.${ext}

@@ -1,0 +1,35 @@
+{
+  "name": "rapidspeech-for-windows",
+  "description": "Windows tray app: hold a global hotkey, speak, and RapidSpeech types the transcript into whatever field has focus",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "icons": "node scripts/gen-icons.mjs",
+    "dist:win": "electron-vite build && electron-builder --win"
+  },
+  "dependencies": {
+    "koffi": "^3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^44.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

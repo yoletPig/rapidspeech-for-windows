@@ -1,0 +1,986 @@
+/* Settings window: a sidebar, a scrolling content column, and the first-run wizard. */
+
+/* ── Shell ────────────────────────────────────────────────────────────────── */
+
+.shell {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--card-stroke);
+  user-select: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.brand-mark {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--accent);
+}
+
+.brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 5px 7px;
+  border-radius: 3px;
+  background: var(--accent-text);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: var(--hover);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.nav-item-active,
+.nav-item-active:hover {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px var(--card-stroke);
+}
+
+.nav-item-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.nav-icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-secondary);
+}
+
+.nav-item-active .nav-icon {
+  color: var(--accent);
+}
+
+.nav-foot {
+  margin-top: auto;
+}
+
+.nav-foot .nav-icon {
+  color: var(--text-tertiary);
+}
+
+.content {
+  overflow-y: auto;
+  padding: 28px 36px 48px;
+}
+
+.page {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.page-head {
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.page-intro {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* ── Sections and rows ────────────────────────────────────────────────────── */
+
+.section {
+  margin-top: 20px;
+}
+
+.section > h2 {
+  margin: 0 0 8px;
+  padding-left: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.card {
+  overflow: hidden;
+  background: var(--card-bg);
+  border: 1px solid var(--card-stroke);
+  border-radius: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--card-stroke);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+/* A row whose control needs the full width, such as a group of radio cards. */
+.row-wide,
+.row-stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-label {
+  font-weight: 400;
+}
+
+.row-hint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.row-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.row-disabled {
+  opacity: 0.5;
+}
+
+.card > .button-row {
+  padding: 12px 16px;
+  border-top: 1px solid var(--card-stroke);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* ── Radio cards ──────────────────────────────────────────────────────────── */
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 280px;
+}
+
+.row-wide .radio-group,
+.wizard-body .radio-group {
+  min-width: 0;
+}
+
+.radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.radio:hover {
+  background: var(--hover);
+}
+
+.radio-checked,
+.radio-checked:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.radio input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.radio-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.radio-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Feedback ─────────────────────────────────────────────────────────────── */
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--card-stroke);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--card-bg);
+  font-size: 13px;
+}
+
+.banner-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner p {
+  margin: 6px 0 0;
+}
+
+.banner .button-row {
+  margin-top: 10px;
+}
+
+.banner-warning {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.banner-danger {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.banner-success {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+
+.banner-dismiss {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 16px;
+}
+
+/* Banners that sit inside a card or panel take no outer margin. */
+.card .banner,
+.test-box .banner,
+.stack .banner,
+.wizard-body .banner,
+.error-strip .banner {
+  margin: 0;
+}
+
+.field-problem {
+  margin: 4px 0 0;
+  font-size: 12px;
+  text-align: right;
+  color: var(--danger);
+}
+
+.field-problem .detail {
+  display: block;
+  color: var(--text-tertiary);
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
+.ok-text {
+  margin: 0;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.progress {
+  overflow: hidden;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--card-stroke);
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+
+.progress-indeterminate .progress-bar {
+  width: 36%;
+  animation: indeterminate 1.2s ease-in-out infinite;
+}
+
+.outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.outcome-success {
+  color: var(--success);
+}
+
+.outcome-failure {
+  color: var(--danger);
+}
+
+.outcome-neutral {
+  color: var(--text-secondary);
+}
+
+.outcome-icon {
+  flex: none;
+}
+
+.session-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+/* ── Fields ───────────────────────────────────────────────────────────────── */
+
+.btn-accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-danger-text {
+  color: var(--danger);
+}
+
+.number-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-number {
+  width: 96px;
+  text-align: right;
+}
+
+.unit {
+  min-width: 2em;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.hotkey-recorder,
+.mic-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hotkey-row,
+.mic-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--control-stroke);
+  border-bottom-color: var(--control-stroke-strong);
+  border-radius: 4px;
+  background: var(--control-bg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kbd-listening {
+  border-color: var(--accent);
+  color: var(--accent);
+  animation: kbd-pulse 1.2s ease-in-out infinite;
+}
+
+.mic-row .select {
+  min-width: 200px;
+  max-width: 340px;
+}
+
+.mic-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Stacked layouts give the microphone panel the full width. */
+.row-wide .mic-panel,
+.wizard-body .mic-panel {
+  align-items: stretch;
+}
+
+.test-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.test-box .page-intro {
+  margin: 0;
+}
+
+.test-input {
+  width: 100%;
+  min-height: 84px;
+}
+
+.test-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.args-input {
+  width: 100%;
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 13px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  list-style: none;
+}
+
+.prose {
+  margin: 0;
+}
+
+.callout {
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+}
+
+.callout p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────────────── */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--card-stroke);
+  text-align: left;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--card-stroke);
+  vertical-align: top;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:last-child.detail-row td {
+  padding-bottom: 16px;
+}
+
+/* Rows that hold an inline panel; the panel supplies its own frame. */
+.table .detail-row td {
+  padding: 0 16px 14px;
+  border-bottom: 0;
+}
+
+.row-active td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.model-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge-muted {
+  font-weight: 400;
+  background: var(--hover);
+  color: var(--text-secondary);
+}
+
+.detail {
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--text-tertiary);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 6px;
+  background: var(--card-bg-active);
+}
+
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.panel-label {
+  min-width: 80px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.consent {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ── Engine ───────────────────────────────────────────────────────────────── */
+
+.engine-strip,
+.engine-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.engine-strip {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 8px;
+  background: var(--card-bg);
+  font-size: 13px;
+}
+
+.engine-status {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--card-stroke);
+}
+
+.engine-strip .detail {
+  overflow: hidden;
+  max-width: 420px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phase-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--hover);
+  color: var(--text);
+}
+
+.phase-pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+}
+
+.phase-checking::before,
+.phase-downloading::before,
+.phase-loading::before {
+  background: var(--accent);
+}
+
+.phase-ready::before,
+.phase-standby::before {
+  background: var(--success);
+}
+
+.phase-failed::before {
+  background: var(--danger);
+}
+
+.engine-message {
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fact dt {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fact dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.detail-empty {
+  color: var(--text-tertiary);
+}
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--card-stroke);
+}
+
+.log {
+  margin: 0;
+  max-height: 300px;
+  overflow: auto;
+  padding: 12px 16px;
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+}
+
+/* ── Boot and the global error strip ──────────────────────────────────────── */
+
+.boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  color: var(--text-secondary);
+}
+
+.boot .banner {
+  max-width: 480px;
+  color: var(--text);
+}
+
+.error-strip {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 10;
+  width: min(680px, calc(100% - 48px));
+  transform: translateX(-50%);
+}
+
+.error-strip .detail {
+  margin-left: 8px;
+}
+
+/* ── First-run wizard ─────────────────────────────────────────────────────── */
+
+.wizard {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.wizard-card {
+  overflow: hidden;
+  width: min(640px, 100%);
+  border: 1px solid var(--card-stroke);
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.wizard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20px 24px 12px;
+}
+
+.wizard-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.wizard-step {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.wizard-progress {
+  height: 3px;
+  background: var(--card-stroke);
+}
+
+.wizard-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
+
+.wizard-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px 8px;
+}
+
+.wizard-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.wizard-card > .banner {
+  margin: 0 24px 12px;
+}
+
+.wizard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--card-stroke);
+}
+
+/* ── Scrollbars ───────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--control-stroke-strong);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+  background-clip: padding-box;
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────────── */
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}
+
+@keyframes kbd-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-indeterminate .progress-bar,
+  .kbd-listening {
+    animation: none;
+  }
+  .wizard-progress-fill,
+  .progress-bar {
+    transition: none;
+  }
+}
