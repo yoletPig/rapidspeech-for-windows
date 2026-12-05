@@ -144,6 +144,7 @@ function main(): void {
   app.on('second-instance', () => { windows?.openSettings() })
   app.on('before-quit', (event) => {
     if (quitting) return
+    log.info('app exiting: tear down the session and the engine first')
     // Tear the engine down first; a second quit call ends the process for real.
     event.preventDefault()
     quitting = true
