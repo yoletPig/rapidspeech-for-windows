@@ -132,3 +132,26 @@ export function parseSettings(input: unknown): AppSettings {
 export function parseSettingsPatch(input: unknown): SettingsPatch {
   return settingsPatchSchema.parse(input ?? {})
 }
+
+/** Settings keys that the running engine consumes; a change to any of them respawns it. */
+export const ENGINE_SETTINGS_KEYS = ['modelId', 'threads', 'extraServerArgs', 'idleTimeoutMs'] as const
+
+/** The slice `engineSettingsChanged` inspects; both full settings and the engine's view satisfy it. */
+export type EngineSettingsSlice = Pick<AppSettings, (typeof ENGINE_SETTINGS_KEYS)[number]>
+
+/**
+ * Whether the engine-affecting part of the settings moved. `extraServerArgs` is an
+ * array, so it compares by value: every settings write produces fresh array instances
+ * and an identity compare would respawn the engine after each unrelated change.
+ * @param a - the settings the engine last applied.
+ * @param b - the settings now current.
+ * @returns whether the engine must be restarted to honour `b`.
+ */
+export function engineSettingsChanged(a: EngineSettingsSlice, b: EngineSettingsSlice): boolean {
+  return ENGINE_SETTINGS_KEYS.some((key) => {
+    if (key !== 'extraServerArgs') return a[key] !== b[key]
+    const before = a.extraServerArgs
+    const after = b.extraServerArgs
+    return before.length !== after.length || before.some((argument, index) => argument !== after[index])
+  })
+}

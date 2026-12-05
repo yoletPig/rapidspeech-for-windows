@@ -1,11 +1,8 @@
 /** Settings persistence: zod-validated JSON with atomic writes and corrupt-file recovery. */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { parseSettings, parseSettingsPatch, type AppSettings } from '../../shared/settings.js'
+import { engineSettingsChanged, parseSettings, parseSettingsPatch, type AppSettings } from '../../shared/settings.js'
 import type { Logger } from '../log.js'
-
-/** Settings whose change the engine has to hear about. */
-const ENGINE_KEYS: readonly (keyof AppSettings)[] = ['modelId', 'threads', 'extraServerArgs', 'idleTimeoutMs']
 
 export interface SettingsStoreOptions {
   readonly file: string
@@ -142,7 +139,7 @@ export function applySettingsEffects(
     const validation = deps.registerHotkey(next.hotkey, next.triggerMode)
     if (!validation.valid && validation.issue === 'conflict') deps.notifyHotkeyConflict(next.hotkey)
   }
-  if (previous !== undefined && ENGINE_KEYS.some(key => previous[key] !== next[key])) deps.engineSettingsChanged()
+  if (previous !== undefined && engineSettingsChanged(previous, next)) deps.engineSettingsChanged()
   if (changed('openAtLogin')) deps.syncOpenAtLogin(next.openAtLogin)
   if (next.prewarm && (previous === undefined || !previous.prewarm)) deps.prewarm()
 }

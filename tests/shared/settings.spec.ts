@@ -1,6 +1,8 @@
 /** Settings schema: defaults, validation, and partial updates. */
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, parseSettings, parseSettingsPatch } from '../../src/shared/settings.js'
+import {
+  DEFAULT_SETTINGS, engineSettingsChanged, parseSettings, parseSettingsPatch,
+} from '../../src/shared/settings.js'
 
 describe('settings schema', () => {
   it('matches the approved design defaults', () => {
@@ -38,5 +40,34 @@ describe('settings schema', () => {
     expect(parseSettingsPatch({ threads: 8, wizardDone: true })).toEqual({ threads: 8, wizardDone: true })
     expect(parseSettingsPatch(undefined)).toEqual({})
     expect(() => parseSettingsPatch({ insertMode: 'telepathy' })).toThrow()
+  })
+})
+
+describe('engineSettingsChanged', () => {
+  const base = parseSettings({ extraServerArgs: ['--cpu', '-t', '2'] })
+
+  it('ignores unrelated keys even when array instances are fresh', () => {
+    // Every settings write produces a new settings object; the equal-content
+    // extraServerArgs array must not count as an engine change.
+    const next = parseSettings({ ...base, sounds: 'subtle' })
+    expect(engineSettingsChanged(base, next)).toBe(false)
+  })
+
+  it('compares extraServerArgs by value', () => {
+    // A fresh parse rebuilds the array; equal content must read as unchanged.
+    const same = parseSettings({ ...base, extraServerArgs: ['--cpu', '-t', '2'] })
+    expect(engineSettingsChanged(base, same)).toBe(false)
+    expect(engineSettingsChanged(same, base)).toBe(false)
+    const changed = parseSettings({ ...base, extraServerArgs: ['--cpu'] })
+    expect(engineSettingsChanged(base, changed)).toBe(true)
+    expect(engineSettingsChanged(changed, base)).toBe(true)
+  })
+
+  it('reports every scalar the engine consumes', () => {
+    expect(engineSettingsChanged(base, parseSettings({ ...base, modelId: 'sense-voice-small-q4_k' }))).toBe(true)
+    expect(engineSettingsChanged(base, parseSettings({ ...base, threads: 8 }))).toBe(true)
+    expect(engineSettingsChanged(base, parseSettings({ ...base, idleTimeoutMs: 0 }))).toBe(true)
+    expect(engineSettingsChanged(base, parseSettings({ ...base, hotkey: 'Ctrl+Alt+T' }))).toBe(false)
+    expect(engineSettingsChanged(base, parseSettings({ ...base, insertMode: 'type' }))).toBe(false)
   })
 })

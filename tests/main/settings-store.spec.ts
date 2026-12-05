@@ -194,3 +194,22 @@ describe('applySettingsEffects', () => {
     expect(e.prewarm).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('settings effects wiring', () => {
+  it('does not stop the engine when a fresh parse yields equal engine settings', async () => {
+    const store = new SettingsStore({ file: await configPath() })
+    const engineSettingsChanged = vi.fn()
+    const registerHotkey = vi.fn((_accelerator: string, _triggerMode: AppSettings['triggerMode']): { valid: boolean; issue?: string | undefined } => ({ valid: true }))
+    const notifyHotkeyConflict = vi.fn()
+    const syncOpenAtLogin = vi.fn()
+    const prewarm = vi.fn()
+    store.subscribe((next, previous) => applySettingsEffects(
+      { registerHotkey, notifyHotkeyConflict, engineSettingsChanged, syncOpenAtLogin, prewarm }, next, previous))
+    // Any patch rebuilds the settings object, including a fresh (but equal) extraServerArgs array.
+    store.update({ sounds: 'subtle', inputDeviceId: 'device-1' })
+    store.update({ locale: 'en-US' })
+    expect(engineSettingsChanged).not.toHaveBeenCalled()
+    store.update({ threads: 8 })
+    expect(engineSettingsChanged).toHaveBeenCalledTimes(1)
+  })
+})

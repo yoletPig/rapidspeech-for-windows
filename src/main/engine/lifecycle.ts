@@ -21,6 +21,7 @@ import { RingLog } from './ringLog.js'
 import { createNodeSpawner, type EngineHandle, type EngineSpawner } from './spawner.js'
 import { stripControlTokens } from './text.js'
 import { MAX_TIMER_DELAY_MS } from './limits.js'
+import { engineSettingsChanged } from '../../shared/settings.js'
 import { parseWave, type WaveInfo } from './wav.js'
 
 /** Poll interval between health probes while the server loads its model. */
@@ -80,9 +81,6 @@ export const DEFAULT_ENGINE_LIMITS: EngineLimits = {
 export type EngineSettings = Pick<
   AppSettings, 'modelId' | 'threads' | 'extraServerArgs' | 'idleTimeoutMs' | 'stripControlTokens'
 >
-
-/** Settings whose change makes the running engine obsolete; the next use respawns. */
-const RESPAWN_KEYS: readonly (keyof EngineSettings)[] = ['threads', 'extraServerArgs', 'modelId', 'idleTimeoutMs']
 
 /** Where an engine failure sits; the session maps it to a user-facing code. */
 export type EngineFailureReason = 'unavailable' | 'startup' | 'request'
@@ -410,7 +408,9 @@ export class EngineManager {
       this.applied = { ...next }
       return
     }
-    if (!RESPAWN_KEYS.some(key => previous[key] !== next[key])) return
+    // engineSettingsChanged compares by value; an identity compare on extraServerArgs
+    // would stop the engine after every unrelated settings write.
+    if (!engineSettingsChanged(previous, next)) return
     void this.stop().catch((error: unknown) => { this.log(`stop after a settings change failed: ${describe(error)}`) })
   }
 
