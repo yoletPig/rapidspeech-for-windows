@@ -2,6 +2,10 @@
 
 English | [简体中文](README.zh.md)
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Hold Ctrl+Alt+R in Word, speak, release, and the transcript is typed into the document" width="720">
+</p>
+
 Hold a hotkey anywhere in Windows, speak, and the transcript is typed into whatever field has focus. RapidSpeech for Windows is a resident tray app that drives a local [RapidSpeech.cpp](https://github.com/RapidAI/RapidSpeech.cpp) `rs-server` over loopback HTTP — the same engine integration as the [dsh-plugin-rapidspeech](https://github.com/yoletPig/dsh-plugin-rapidspeech) plugin, rebuilt as a standalone desktop app. **Audio never leaves your computer.**
 
 ## Features
@@ -59,6 +63,16 @@ The engine and model live under `%LOCALAPPDATA%\RapidSpeech\` (`models\`, `bin\`
 | Models | the catalog with per-model download (source choice, progress, cancel), delete, and switch |
 | Engine & diagnostics | engine state, binary origin and paths, last exit, log tail, open folders, restart, threads / idle timeout / prewarm / extra server args |
 | About | versions, AVX2 status, links, licences |
+
+A quick look at the settings pages:
+
+| General — hotkey & trigger | General — microphone & feedback |
+| --- | --- |
+| ![General settings: hotkey, trigger mode, max length, microphone](docs/images/settings-general-hotkey.png) | ![General settings: microphone processing, sounds, language, autostart](docs/images/settings-general-microphone.png) |
+| **Output** | **Models** |
+| ![Output settings: paste, typed keystrokes, clipboard restore](docs/images/settings-output.png) | ![Model catalog with download sources and switching](docs/images/settings-models.png) |
+| **Engine & diagnostics** | |
+| ![Engine diagnostics, log tail, and advanced options](docs/images/settings-engine.png) | |
 
 ## Troubleshooting
 

@@ -2,6 +2,10 @@
 
 [English](README.md) | 简体中文
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="在 Word 中按住 Ctrl+Alt+R 说话，松开后文字直接写入文档" width="720">
+</p>
+
 在 Windows 的任意界面按住快捷键说话，松开后文字出现在当前光标处。RapidSpeech for Windows 是一个常驻托盘应用，通过回环 HTTP 驱动本地的 [RapidSpeech.cpp](https://github.com/RapidAI/RapidSpeech.cpp) `rs-server`——与 [dsh-plugin-rapidspeech](https://github.com/yoletPig/dsh-plugin-rapidspeech) 插件相同的引擎集成方式，重建为独立的桌面应用。**音频不出本机。**
 
 ## 特性
@@ -59,6 +63,16 @@
 | 模型 | 目录列表，逐模型下载（选源、进度、取消）、删除、切换 |
 | 引擎与诊断 | 引擎状态、二进制来源与路径、上次退出、日志、打开目录、重启、线程数 / 空闲超时 / 启动预热 / 额外参数 |
 | 关于 | 版本信息、AVX2 状态、链接、许可 |
+
+设置页面一览：
+
+| 常规 —— 快捷键与触发 | 常规 —— 麦克风与反馈 |
+| --- | --- |
+| ![常规设置：快捷键、触发方式、最长录音、麦克风](docs/images/settings-general-hotkey.png) | ![常规设置：麦克风处理、提示音、语言、开机自启](docs/images/settings-general-microphone.png) |
+| **文字写入** | **模型** |
+| ![文字写入设置：粘贴、逐字键入、剪贴板恢复](docs/images/settings-output.png) | ![模型目录：下载源、状态与切换](docs/images/settings-models.png) |
+| **引擎与诊断** | |
+| ![引擎诊断、日志与高级参数](docs/images/settings-engine.png) | |
 
 ## 排障
 
