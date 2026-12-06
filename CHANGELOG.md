@@ -3,7 +3,7 @@
 All notable changes to rapidspeech-for-windows are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions are the git tags.
 
-## [Unreleased]
+## 0.1.1 - 2026-12-06
 
 ### Fixed
 

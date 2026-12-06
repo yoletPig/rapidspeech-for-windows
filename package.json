@@ -1,7 +1,7 @@
 {
   "name": "rapidspeech-for-windows",
   "description": "Windows tray app: hold a global hotkey, speak, and RapidSpeech types the transcript into whatever field has focus",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "MIT",
   "main": "out/main/index.js",
