@@ -1,6 +1,6 @@
 /** Application entry: single instance, windows, tray, global hotkey, engine, sessions, and shutdown. */
 import {
-  Menu, Notification, Tray, app, clipboard, dialog, globalShortcut, ipcMain, nativeImage,
+  Menu, Notification, Tray, app, clipboard, dialog, globalShortcut, ipcMain, nativeImage, net,
   session as electronSession, shell,
 } from 'electron'
 import type { MediaAccessPermissionRequest, NativeImage, WebContents } from 'electron'
@@ -134,6 +134,10 @@ function main(): void {
       : {}),
     avx2: win32.hasAvx2(),
     log: line => { log.info(line) },
+    // Chromium's network stack for downloads: honours the Windows system proxy and the
+    // system certificate store, which the Node-global undici fetch ignores — the cause of
+    // "fetch failed" reports from machines behind a proxy.
+    fetch: (input, init) => net.fetch(input instanceof URL ? input.href : input, init),
   })
 
   let windows: AppWindows | undefined

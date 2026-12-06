@@ -878,6 +878,7 @@ export class EngineManager {
       signal,
       timeoutMs: this.limits.downloadTimeoutMs,
       sha256,
+      fetch: this.fetchImpl,
       onProgress: ({ completedBytes, totalBytes }) => {
         this.publish(this.phaseState('downloading', { resource, completedBytes, totalBytes }))
       },

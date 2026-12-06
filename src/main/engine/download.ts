@@ -30,6 +30,12 @@ export interface DownloadOptions {
   readonly sha256?: string | undefined
   /** Progress callback; may fire more often than the UI consumes. */
   readonly onProgress?: (progress: DownloadProgress) => void
+  /**
+   * Fetch implementation; defaults to the global fetch. Electron injects `net.fetch`
+   * so downloads honour the Windows system proxy and the system certificate store,
+   * which the Node-global undici fetch ignores.
+   */
+  readonly fetch?: typeof fetch | undefined
 }
 
 /** One completed download: bytes landed plus a server-provided change tag. */
@@ -48,17 +54,19 @@ export interface DownloadOutcome {
  * @throws DownloadError with a stable reason on any failure path.
  */
 export async function downloadFile(url: string, destination: string, options: DownloadOptions): Promise<DownloadOutcome> {
-  const { signal, timeoutMs, sha256, onProgress } = options
+  const { signal, timeoutMs, sha256, onProgress, fetch: fetchImpl = fetch } = options
   const deadline = Date.now() + timeoutMs
   signal.throwIfAborted()
   await mkdir(dirname(destination), { recursive: true })
   const temp = `${destination}.download-${process.pid}-${Date.now()}`
   try {
-    const response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) })
+    const response = await fetchImpl(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) })
       .catch((error: unknown) => {
-        throw signal.aborted
-          ? new DownloadError('Download cancelled', 'network')
-          : new DownloadError(`Download request failed: ${describe(error)}`, 'network')
+        if (signal.aborted) throw new DownloadError('Download cancelled', 'network')
+        if (error instanceof DOMException && error.name === 'TimeoutError') {
+          throw new DownloadError(`Download exceeded ${timeoutMs} ms`, 'timeout')
+        }
+        throw new DownloadError(`Download request failed: ${describe(error)}`, 'network')
       })
     if (!response.ok) {
       await response.body?.cancel()
@@ -162,6 +170,18 @@ export async function findInDir(dir: string, name: string): Promise<string | und
   }
 }
 
+/**
+ * Flatten an error into a user-facing message. undici's fetch failures carry the real
+ * reason (DNS, TLS, connection refused, timeouts) in their `cause`, which a bare
+ * `error.message` hides behind the useless "fetch failed".
+ */
 function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  let text = ''
+  let current: unknown = error
+  for (let depth = 0; current !== undefined && current !== null && depth < 4; depth += 1) {
+    const message = current instanceof Error ? current.message : String(current)
+    if (!text.includes(message)) text = text.length === 0 ? message : `${text} (${message})`
+    current = (current as { cause?: unknown }).cause
+  }
+  return text
 }

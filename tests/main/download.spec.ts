@@ -89,6 +89,26 @@ describe('downloadFile', () => {
     expect(failure).toMatchObject({ reason: 'http', status: 404 })
   })
 
+  it('uses the injected fetch implementation', async () => {
+    const calls: string[] = []
+    const destination = join(work, 'injected.bin')
+    const outcome = await download('/irrelevant.bin', destination, {
+      sha256,
+      fetch: (async (input: unknown) => { calls.push(String(input)); return new Response(body) }) as typeof fetch,
+    })
+    expect(outcome.bytes).toBe(body.length)
+    expect(calls[0]).toBe(`${base}/irrelevant.bin`)
+    expect(await readFile(destination)).toEqual(body)
+  })
+
+  it('surfaces the undici cause chain instead of a bare "fetch failed"', async () => {
+    const failing = (async () => {
+      throw Object.assign(new TypeError('fetch failed'), { cause: new Error('getaddrinfo ENOTFOUND www.modelscope.cn') })
+    }) as typeof fetch
+    await expect(() => download('/x.bin', join(work, 'cause.bin'), { fetch: failing }))
+      .rejects.toMatchObject({ name: 'DownloadError', reason: 'network', message: expect.stringContaining('getaddrinfo ENOTFOUND www.modelscope.cn') })
+  })
+
   it('classifies a truncated stream as a network failure', async () => {
     const destination = join(work, 'truncated.bin')
     await expect(() => download('/truncated.bin', destination))
