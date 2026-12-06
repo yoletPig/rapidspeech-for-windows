@@ -3,6 +3,17 @@
 All notable changes to rapidspeech-for-windows are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/); versions are the git tags.
 
+## [Unreleased]
+
+### Fixed
+
+- Model downloads honour the Windows system proxy and system certificate store: the app
+  downloads through Chromium's network stack (`net.fetch`) instead of the Node-global
+  undici fetch, which ignores both — the cause of `fetch failed` reports from machines
+  behind a proxy. Download errors now surface the real cause (e.g.
+  `getaddrinfo ENOTFOUND www.modelscope.cn`) instead of a bare `fetch failed`, and
+  download timeouts are classified as such.
+
 ## 0.1.0 - 2026-12-05
 
 ### Added

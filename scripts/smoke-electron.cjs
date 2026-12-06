@@ -74,6 +74,33 @@ const report = { buildDir, pages: {}, ok: true }
 const windows = []
 const sleep = (ms) => new Promise((resolveSleep) => { setTimeout(resolveSleep, ms) })
 
+// The download pipeline funnels through net.fetch whose Response body is streamed with
+// `for await`; verify that mechanism in the real Electron main process.
+async function checkNetFetchStreaming() {
+  const { net } = require('electron')
+  const { createServer } = require('node:http')
+  const problems = []
+  const server = createServer((request, response) => {
+    response.writeHead(200, { 'content-length': '4096' })
+    response.end(Buffer.alloc(4096, 7))
+  })
+  await new Promise((resolveListen) => { server.listen(0, '127.0.0.1', resolveListen) })
+  try {
+    const port = server.address().port
+    const response = await net.fetch(`http://127.0.0.1:${port}/bytes`)
+    if (!response.ok) problems.push(`net.fetch status ${response.status}`)
+    let total = 0
+    for await (const chunk of response.body) total += chunk.length
+    if (total !== 4096) problems.push(`net.fetch streamed ${total} of 4096 bytes`)
+  } catch (error) {
+    problems.push(`net.fetch streaming failed: ${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    server.close()
+  }
+  report.netFetchStreaming = { problems }
+  if (problems.length > 0) report.ok = false
+}
+
 async function check(entry) {
   const problems = []
   const window = new BrowserWindow({
@@ -125,6 +152,7 @@ const watchdog = setTimeout(() => {
 
 app.whenReady().then(async () => {
   for (const page of PAGES) await check(page)
+  await checkNetFetchStreaming()
   for (const window of windows) window.destroy()
   clearTimeout(watchdog)
   report.calls = [...new Set(calls)]
