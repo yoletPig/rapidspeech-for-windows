@@ -81,6 +81,7 @@ A quick look at the settings pages:
 - **Microphone does not work** — check Windows privacy settings (*Let desktop apps access your microphone*); the settings link straight to `ms-settings:privacy-microphone`.
 - **Antivirus flags the app or the engine** — unsigned binaries trigger heuristic checks. Allow `rs-server.exe` (bundled, or under `%LOCALAPPDATA%\RapidSpeech\bin`) if your antivirus quarantines it.
 - **First engine start takes ~1 minute** — one-time cloud lookup of the unsigned binary; later starts are fast.
+- **The model will not download** — pick another source in the wizard or on the Models page (ModelScope is usually fastest inside China), or place the file by hand: create `%LOCALAPPDATA%\RapidSpeech\models\` and drop the model's `.gguf` there under its exact catalog file name — `xasr-q8_0.gguf` for the default model, downloadable from `https://www.modelscope.cn/models/RapidAI/RapidSpeech/resolve/main/ASR/X-ASR/xasr-q8_0.gguf`. On the next start the app verifies the file against its pinned SHA-256 and skips the download when it matches; a corrupted copy is refused, so keep it to the official sources.
 
 ## Privacy
 

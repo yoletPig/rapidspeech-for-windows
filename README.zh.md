@@ -81,6 +81,7 @@
 - **麦克风不可用** —— 检查 Windows 隐私设置中的"允许桌面应用访问麦克风"；设置页可直接跳转 `ms-settings:privacy-microphone`。
 - **杀毒软件拦截** —— 未签名二进制会触发启发式检查。若被隔离，请放行 `rs-server.exe`（安装目录内置，或 `%LOCALAPPDATA%\RapidSpeech\bin` 下的在线更新版本）。
 - **引擎首次启动约 1 分钟** —— 一次性云端查杀；之后很快。
+- **模型下载不了** —— 在向导或"模型"页换一个下载源（国内通常 ModelScope 最快）；或者手动放置：新建 `%LOCALAPPDATA%\RapidSpeech\models\` 目录，把模型的 `.gguf` 文件按目录里的确切文件名放进去——默认模型为 `xasr-q8_0.gguf`，可从 `https://www.modelscope.cn/models/RapidAI/RapidSpeech/resolve/main/ASR/X-ASR/xasr-q8_0.gguf` 浏览器下载。下次启动时应用会按固定 SHA-256 校验，匹配即跳过下载；校验失败的文件会被拒绝，请务必从官方渠道下载。
 
 ## 隐私
 
